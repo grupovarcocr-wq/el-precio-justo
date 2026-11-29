@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CountdownRing,
@@ -33,6 +33,7 @@ function JugarInner() {
   const [textAnswer, setTextAnswer] = useState("");
   const [sentForCard, setSentForCard] = useState<string | null>(null);
   const [pendingAnswer, setPendingAnswer] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!code) return;
@@ -125,42 +126,81 @@ function JugarInner() {
 
   async function sendAnswer(answer: string) {
     if (!code || !playerId || !room?.card) return;
+    if (submittingRef.current) return;
     if (!canStillSubmit) {
       setMsg("Se acabó el tiempo");
       return;
     }
+    const trimmed = answer.trim();
+    if (!trimmed) {
+      setMsg("Escribe una respuesta");
+      return;
+    }
+
+    // Set pending only inside submit handler (never in button onClick):
+    // disabling the submit button mid-click can cancel the form submit on mobile.
+    submittingRef.current = true;
+    setPendingAnswer("__text__");
     setBusy(true);
     setMsg(null);
     const cardId = room.card.id;
     let lastError = "No se pudo enviar";
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const res = await fetch(`/api/rooms/${code}/answer`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ playerId, answer }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Error");
+    let accepted = false;
+
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+        try {
+          const res = await fetch(`/api/rooms/${code}/answer`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ playerId, answer: trimmed }),
+            signal: controller.signal,
+          });
+          const data = (await res.json()) as { error?: string; ok?: boolean };
+          if (!res.ok) throw new Error(data.error ?? "Error");
+          accepted = true;
+          break;
+        } catch (err) {
+          const aborted =
+            (err instanceof DOMException && err.name === "AbortError") ||
+            (err instanceof Error && err.name === "AbortError");
+          lastError = aborted
+            ? "Tiempo de espera agotado. Reintentá."
+            : err instanceof Error
+              ? err.message
+              : "No se pudo enviar";
+          if (
+            lastError.includes("Ya enviaste") ||
+            lastError.includes("Modo papel")
+          ) {
+            // Treat duplicate as success so UI unlocks to "enviada".
+            accepted = true;
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 280 + attempt * 200));
+        } finally {
+          window.clearTimeout(timeoutId);
+        }
+      }
+
+      if (accepted) {
         setSentForCard(cardId);
         setMsg("¡Enviado! Esperá el resultado.");
-        await refresh();
-        setBusy(false);
-        return;
-      } catch (err) {
-        lastError = err instanceof Error ? err.message : "No se pudo enviar";
-        if (
-          lastError.includes("Ya enviaste") ||
-          lastError.includes("Modo papel")
-        ) {
-          break;
+        try {
+          await refresh();
+        } catch {
+          /* polling will catch up */
         }
-        await new Promise((r) => setTimeout(r, 280 + attempt * 200));
+      } else {
+        setMsg(lastError);
       }
+    } finally {
+      submittingRef.current = false;
+      setPendingAnswer(null);
+      setBusy(false);
     }
-    setMsg(lastError);
-    setPendingAnswer(null);
-    setBusy(false);
   }
 
   if (!playerId || !code) {
@@ -335,20 +375,16 @@ function JugarInner() {
                 maxLength={80}
                 placeholder="Tu respuesta…"
                 autoComplete="off"
-                disabled={busy || !canStillSubmit || pendingAnswer !== null}
+                disabled={busy || !canStillSubmit}
               />
               <button
                 type="submit"
                 className="btn btn-green w-full text-lg"
-                disabled={
-                  busy ||
-                  !canStillSubmit ||
-                  !textAnswer.trim() ||
-                  pendingAnswer !== null
-                }
-                onClick={() => setPendingAnswer("__text__")}
+                disabled={busy || !canStillSubmit || !textAnswer.trim()}
               >
-                {pendingAnswer === "__text__" ? "Enviando…" : "Enviar"}
+                {busy || pendingAnswer === "__text__"
+                  ? "Enviando…"
+                  : "Enviar"}
               </button>
             </form>
           )}
