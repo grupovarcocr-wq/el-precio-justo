@@ -296,6 +296,7 @@ function JugarInner() {
   }
 
   const myResult = room.results?.find((r) => r.playerId === playerId);
+  const phaseKey = `${room.phase}:${room.product?.id ?? "none"}:${room.productIndex}`;
 
   return (
     <main className="tv-shell mx-auto w-full max-w-lg px-5 py-6">
@@ -311,204 +312,210 @@ function JugarInner() {
         </div>
       </header>
 
-      {room.phase === "lobby" ? (
-        <section className="mt-10 text-center">
-          <img
-            src="/branding/leon-bebe.png"
-            alt=""
-            className="mx-auto mb-3 w-24 pulse-soft"
-            aria-hidden
-          />
-          <h2 className="brand text-4xl text-[var(--navy)]">
-            Esperando al host…
-          </h2>
-          <p className="mt-2 font-700 text-[var(--ink-soft)]">
-            Cuando empiece, vas a ver 4 precios. Tocá el correcto — más rápido,
-            más puntos.
-          </p>
-          <ul className="mt-6 space-y-2 text-left">
-            {room.players.map((p) => (
-              <li key={p.id} className="paper-panel px-4 py-2 font-800">
-                {p.name}
-                {p.id === playerId ? " (vos)" : ""}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {room.phase === "guessing" && room.product ? (
-        <section className="mt-5">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="font-800 text-[var(--ink-soft)]">
-              {room.isTiebreaker
-                ? "Desempate"
-                : `Ronda ${room.productIndex + 1}/${room.productCount}`}
-            </p>
-            <CountdownRing
-              remainingMs={remainingMs}
-              totalSeconds={room.timerSeconds}
-              size="sm"
-              tone="light"
-            />
-          </div>
-          <div className="flex max-h-72 items-center justify-center overflow-hidden rounded-[1.6rem] bg-[var(--mist)] shadow-[var(--shadow)]">
+      <div key={phaseKey} className="phase-shell phase-card-enter">
+        {room.phase === "lobby" ? (
+          <section className="mt-10 text-center">
             <img
-              src={`/productos/${room.product.imagenProducto}`}
-              alt={room.product.nombre}
-              className="max-h-72 w-full object-contain"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
+              src="/branding/leon-bebe.png"
+              alt=""
+              className="mx-auto mb-3 w-24 pulse-soft"
+              aria-hidden
             />
-          </div>
-          <h2 className="brand mt-4 text-3xl leading-tight text-[var(--navy)]">
-            {room.product.nombre}
-          </h2>
-          <p className="mt-1 font-700 text-[var(--ink-soft)]">
-            Tocá el precio correcto (₡).
-          </p>
-
-          {guessAccepted ? (
-            <div className="mt-6 paper-panel p-5 text-center">
-              <p className="brand text-3xl text-[var(--navy)]">¡Listo!</p>
-              <p className="mt-2 font-700 text-[var(--ink-soft)]">
-                {guessMsg ?? "Esperá la revelación en la TV."}
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {(room.options ?? []).map((opt, i) => {
-                  const selected = selectedAmount === opt;
-                  const pending = guessStatus === "pending" && selected;
-                  const dimmed =
-                    selectedAmount != null &&
-                    !selected &&
-                    (guessStatus === "pending" || guessStatus === "error");
-                  const locked = guessStatus === "pending";
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      className={`option-btn ${OPTION_STYLES[i % 4]} ${
-                        selected ? "is-selected" : ""
-                      } ${pending ? "is-pending" : ""} ${
-                        dimmed ? "is-dimmed" : ""
-                      }`}
-                      disabled={locked}
-                      aria-pressed={selected}
-                      aria-busy={pending}
-                      onClick={() => void sendChoice(opt)}
-                    >
-                      {formatColones(opt)}
-                    </button>
-                  );
-                })}
-              </div>
-              {guessStatus === "pending" ||
-              guessStatus === "rejected" ||
-              guessStatus === "error" ? (
-                <p
-                  className={`guess-status is-${guessStatus}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {guessMsg}
-                  {guessStatus === "error" ? " Tocá otra vez para reintentar." : ""}
-                </p>
-              ) : remainingMs <= 0 ? (
-                <p className="guess-status is-pending" role="status">
-                  Tiempo en pantalla agotado — si tocás ahora, aún puede llegar.
-                </p>
-              ) : null}
-            </>
-          )}
-        </section>
-      ) : null}
-
-      {room.phase === "revealed" && room.product ? (
-        <section className="mt-6">
-          <div className="flex max-h-72 items-center justify-center overflow-hidden rounded-[1.6rem] bg-[var(--mist)] shadow-[var(--shadow)]">
-            <img
-              src={`/productos/${room.product.imagenPrecio ?? room.product.imagenProducto}`}
-              alt="Precio revelado"
-              className="max-h-72 w-full object-contain"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  `/productos/${room.product!.imagenProducto}`;
-              }}
-            />
-          </div>
-          <p className="brand mt-4 text-5xl text-[var(--brown)]">
-            {formatColones(room.product.precio ?? 0)}
-          </p>
-          {myResult ? (
-            <p
-              className={`mt-2 text-xl font-900 ${
-                myResult.correct ? "text-[var(--navy)]" : "text-[var(--ink-soft)]"
-              }`}
-            >
-              {myResult.correct
-                ? `¡Correcto! +${myResult.points} pts`
-                : `Incorrecto · 0 pts (elegiste ${formatColones(myResult.amount)})`}
-            </p>
-          ) : (
+            <h2 className="brand text-4xl text-[var(--navy)]">
+              Esperando al host…
+            </h2>
             <p className="mt-2 font-700 text-[var(--ink-soft)]">
-              No enviaste respuesta esta ronda.
+              Cuando empiece, vas a ver 4 precios. Tocá el correcto — más rápido,
+              más puntos.
             </p>
-          )}
-          <h2 className="mt-3 text-2xl font-900 text-[var(--navy)]">
-            {room.winners && room.winners.length > 0
-              ? room.winners.length === 1
-                ? `Más puntos: ${room.winners[0]}`
-                : `Empate: ${room.winners.join(", ")}`
-              : "Sin aciertos"}
-          </h2>
-          <ol className="mt-4 space-y-2">
-            {(room.results ?? []).map((r) => (
-              <li
-                key={r.playerId}
-                className={`flex justify-between rounded-xl px-3 py-2 font-800 ${
-                  r.winner ? "bg-[var(--sun)]/70" : "bg-white/80"
-                }`}
-              >
-                <span>
-                  {r.name}
-                  {r.playerId === playerId ? " (vos)" : ""}
-                  {r.correct ? " ✓" : ""}
-                </span>
-                <span>+{r.points}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-4 text-center font-700 text-[var(--ink-soft)]">
-            Esperá el siguiente producto en la TV…
-          </p>
-        </section>
-      ) : null}
-
-      {room.phase === "finished" ? (
-        <section className="mt-8">
-          <h2 className="brand text-4xl text-[var(--brown)]">Ranking final</h2>
-          <ol className="mt-5 space-y-2">
-            {[...room.players]
-              .sort((a, b) => b.score - a.score)
-              .map((p, i) => (
-                <li
-                  key={p.id}
-                  className="paper-panel flex justify-between px-4 py-3 text-lg font-900"
-                >
-                  <span>
-                    {i + 1}. {p.name}
-                    {p.id === playerId ? " (vos)" : ""}
-                  </span>
-                  <span>{p.score} pts</span>
+            <ul className="mt-6 space-y-2 text-left">
+              {room.players.map((p) => (
+                <li key={p.id} className="paper-panel px-4 py-2 font-800">
+                  {p.name}
+                  {p.id === playerId ? " (vos)" : ""}
                 </li>
               ))}
-          </ol>
-        </section>
-      ) : null}
+            </ul>
+          </section>
+        ) : null}
+
+        {room.phase === "guessing" && room.product ? (
+          <section className="mt-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="font-800 text-[var(--ink-soft)]">
+                {room.isTiebreaker
+                  ? "Desempate"
+                  : `Ronda ${room.productIndex + 1}/${room.productCount}`}
+              </p>
+              <CountdownRing
+                remainingMs={remainingMs}
+                totalSeconds={room.timerSeconds}
+                size="sm"
+                tone="light"
+              />
+            </div>
+            <div className="flex max-h-72 items-center justify-center overflow-hidden rounded-[1.6rem] bg-[var(--mist)] shadow-[var(--shadow)]">
+              <img
+                src={`/productos/${room.product.imagenProducto}`}
+                alt={room.product.nombre}
+                className="max-h-72 w-full object-contain"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
+              />
+            </div>
+            <h2 className="brand mt-4 text-3xl leading-tight text-[var(--navy)]">
+              {room.product.nombre}
+            </h2>
+            <p className="mt-1 font-700 text-[var(--ink-soft)]">
+              Tocá el precio correcto (₡).
+            </p>
+
+            {guessAccepted ? (
+              <div className="accepted-panel-enter mt-6 paper-panel p-5 text-center">
+                <p className="brand text-3xl text-[var(--navy)]">¡Listo!</p>
+                <p className="mt-2 font-700 text-[var(--ink-soft)]">
+                  {guessMsg ?? "Esperá la revelación en la TV."}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  {(room.options ?? []).map((opt, i) => {
+                    const selected = selectedAmount === opt;
+                    const pending = guessStatus === "pending" && selected;
+                    const dimmed =
+                      selectedAmount != null &&
+                      !selected &&
+                      (guessStatus === "pending" || guessStatus === "error");
+                    const locked = guessStatus === "pending";
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`option-btn ${OPTION_STYLES[i % 4]} ${
+                          selected ? "is-selected" : ""
+                        } ${pending ? "is-pending" : ""} ${
+                          dimmed ? "is-dimmed" : ""
+                        }`}
+                        disabled={locked}
+                        aria-pressed={selected}
+                        aria-busy={pending}
+                        onClick={() => void sendChoice(opt)}
+                      >
+                        {formatColones(opt)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {guessStatus === "pending" ||
+                guessStatus === "rejected" ||
+                guessStatus === "error" ? (
+                  <p
+                    key={`guess-status-${guessStatus}-${guessMsg ?? ""}`}
+                    className={`guess-status is-${guessStatus}`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {guessMsg}
+                    {guessStatus === "error" ? " Tocá otra vez para reintentar." : ""}
+                  </p>
+                ) : remainingMs <= 0 ? (
+                  <p className="guess-status is-pending" role="status">
+                    Tiempo en pantalla agotado — si tocás ahora, aún puede llegar.
+                  </p>
+                ) : null}
+              </>
+            )}
+          </section>
+        ) : null}
+
+        {room.phase === "revealed" && room.product ? (
+          <section className="mt-6">
+            <div className="flex max-h-72 items-center justify-center overflow-hidden rounded-[1.6rem] bg-[var(--mist)] shadow-[var(--shadow)]">
+              <img
+                src={`/productos/${room.product.imagenPrecio ?? room.product.imagenProducto}`}
+                alt="Precio revelado"
+                className="max-h-72 w-full object-contain"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src =
+                    `/productos/${room.product!.imagenProducto}`;
+                }}
+              />
+            </div>
+            <p
+              key={`mobile-reveal-${room.product.id}`}
+              className="brand reveal-price mt-4 text-5xl text-[var(--brown)]"
+            >
+              {formatColones(room.product.precio ?? 0)}
+            </p>
+            {myResult ? (
+              <p
+                className={`mt-2 text-xl font-900 ${
+                  myResult.correct ? "text-[var(--navy)]" : "text-[var(--ink-soft)]"
+                }`}
+              >
+                {myResult.correct
+                  ? `¡Correcto! +${myResult.points} pts`
+                  : `Incorrecto · 0 pts (elegiste ${formatColones(myResult.amount)})`}
+              </p>
+            ) : (
+              <p className="mt-2 font-700 text-[var(--ink-soft)]">
+                No enviaste respuesta esta ronda.
+              </p>
+            )}
+            <h2 className="mt-3 text-2xl font-900 text-[var(--navy)]">
+              {room.winners && room.winners.length > 0
+                ? room.winners.length === 1
+                  ? `Más puntos: ${room.winners[0]}`
+                  : `Empate: ${room.winners.join(", ")}`
+                : "Sin aciertos"}
+            </h2>
+            <ol className="mt-4 space-y-2">
+              {(room.results ?? []).map((r) => (
+                <li
+                  key={r.playerId}
+                  className={`flex justify-between rounded-xl px-3 py-2 font-800 ${
+                    r.winner ? "bg-[var(--sun)]/70" : "bg-white/80"
+                  }`}
+                >
+                  <span>
+                    {r.name}
+                    {r.playerId === playerId ? " (vos)" : ""}
+                    {r.correct ? " ✓" : ""}
+                  </span>
+                  <span>+{r.points}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 text-center font-700 text-[var(--ink-soft)]">
+              Esperá el siguiente producto en la TV…
+            </p>
+          </section>
+        ) : null}
+
+        {room.phase === "finished" ? (
+          <section className="mt-8">
+            <h2 className="brand text-4xl text-[var(--brown)]">Ranking final</h2>
+            <ol className="mt-5 space-y-2">
+              {[...room.players]
+                .sort((a, b) => b.score - a.score)
+                .map((p, i) => (
+                  <li
+                    key={p.id}
+                    className="paper-panel flex justify-between px-4 py-3 text-lg font-900"
+                  >
+                    <span>
+                      {i + 1}. {p.name}
+                      {p.id === playerId ? " (vos)" : ""}
+                    </span>
+                    <span>{p.score} pts</span>
+                  </li>
+                ))}
+            </ol>
+          </section>
+        ) : null}
+      </div>
 
       {msg ? (
         <p className="mt-5 text-center font-800 text-[var(--navy)]">{msg}</p>

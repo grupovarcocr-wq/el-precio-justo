@@ -107,6 +107,10 @@ input {
   animation: slideUp 0.6s cubic-bezier(0.2, 0.85, 0.2, 1) both;
 }
 
+.fade-through {
+  animation: fadeThrough 0.22s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
 .glow-sun {
   animation: glowSun 1.8s ease-in-out infinite alternate;
 }
@@ -138,6 +142,17 @@ input {
   from {
     opacity: 0;
     transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeThrough {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -224,6 +239,11 @@ input {
   border: 1px dashed rgba(27, 42, 74, 0.2);
   font-weight: 800;
   font-size: 0.95rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.chip-bump {
+  animation: chipBump 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .paper-panel {
@@ -281,6 +301,7 @@ input {
 
 .option-btn.is-selected {
   opacity: 1;
+  transform: translateY(-1px) scale(1.02);
   outline: 3px solid var(--sun);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(224, 192, 74, 0.45),
@@ -311,6 +332,7 @@ input {
   padding: 0.85rem 1rem;
   text-align: center;
   font-weight: 800;
+  animation: fadeThrough 0.16s ease both;
 }
 
 .guess-status.is-pending {
@@ -331,4 +353,136 @@ input {
 .guess-status.is-error {
   background: rgba(180, 60, 40, 0.14);
   color: var(--brown);
+}
+
+.phase-shell {
+  isolation: isolate;
+}
+
+.phase-card-enter {
+  animation: phaseEnter 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.accepted-panel-enter {
+  animation: acceptedIn 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.product-hero-image {
+  animation: productImageIn 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.product-hero-title {
+  animation: productTitleIn 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: 0.12s;
+}
+
+.response-chip {
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.response-chip.is-guessed {
+  animation: chipBump 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.reveal-price {
+  animation: revealPrice 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes chipBump {
+  0% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes phaseEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes acceptedIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes productImageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+}
+
+@keyframes productTitleIn {
+  from {
+    opacity: 0.82;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes revealPrice {
+  from {
+    opacity: 0.85;
+    transform: translateY(8px) scale(0.985);
+    filter: drop-shadow(0 0 0 rgba(224, 192, 74, 0.15));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 14px rgba(224, 192, 74, 0.38));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pulse-soft,
+  .glow-sun,
+  .option-btn.is-pending {
+    animation: none !important;
+  }
+
+  .phase-card-enter,
+  .accepted-panel-enter,
+  .product-hero-image,
+  .product-hero-title,
+  .reveal-price,
+  .guess-status,
+  .slide-up,
+  .pop-in,
+  .fade-through {
+    animation: none !important;
+    transform: none !important;
+  }
 }
