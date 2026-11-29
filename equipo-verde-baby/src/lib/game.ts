@@ -4,7 +4,6 @@ import {
   buildDeck,
   DEFAULT_TIMER_SECONDS,
   getCardById,
-  isChoiceCard,
   MAX_PLAYERS,
   MIN_PLAYERS,
   normalizeAnswer,
@@ -565,23 +564,10 @@ export async function submitAnswer(
   const card = currentCard(room);
   if (!card) throw new Error("Carta no válida");
 
-  let text = String(answer ?? "").trim().slice(0, 80);
+  const text = String(answer ?? "").trim().slice(0, 80);
   if (!text) throw new Error("Escribe una respuesta");
 
-  if (isChoiceCard(card)) {
-    const upper = text.toUpperCase();
-    if (upper === "A" || text === card.optionA) {
-      text = "A";
-    } else if (upper === "B" || text === card.optionB) {
-      text = "B";
-    } else {
-      throw new Error("Elegí A o B");
-    }
-  }
-
-  const norm = isChoiceCard(card)
-    ? text.toUpperCase()
-    : normalizeAnswer(text);
+  const norm = normalizeAnswer(text);
   if (!norm) throw new Error("Escribe una respuesta");
 
   const existing = await sql<{ player_id: string }>(
@@ -597,13 +583,7 @@ export async function submitAnswer(
     `insert into answers
        (room_code, player_id, card_id, answer_text, answer_norm, answered_at)
      values ($1, $2, $3, $4, $5, now())`,
-    [
-      room.code,
-      playerId,
-      card.id,
-      isChoiceCard(card) ? text.toUpperCase() : text,
-      norm,
-    ],
+    [room.code, playerId, card.id, text, norm],
   );
 }
 
@@ -889,9 +869,9 @@ export async function buildRoomView(
   };
 }
 
-function displayAnswer(text: string, card: NonNullable<ReturnType<typeof currentCard>>): string {
-  if (!isChoiceCard(card)) return text;
-  if (text.toUpperCase() === "A") return card.optionA ?? "A";
-  if (text.toUpperCase() === "B") return card.optionB ?? "B";
+function displayAnswer(
+  text: string,
+  _card: NonNullable<ReturnType<typeof currentCard>>,
+): string {
   return text;
 }

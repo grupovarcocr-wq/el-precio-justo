@@ -286,18 +286,7 @@ function JugarInner() {
           <h2 className="brand mt-3 text-3xl text-[var(--ink)]">
             {room.card.prompt}
           </h2>
-          {room.card.type === "estoOAquello" ? (
-            <div className="mt-5 grid gap-3">
-              <div className="rounded-2xl bg-[var(--leaf)] px-4 py-4 text-white">
-                <p className="text-sm font-800 opacity-80">A</p>
-                <p className="brand text-xl">{room.card.optionA}</p>
-              </div>
-              <div className="rounded-2xl bg-[var(--orange)] px-4 py-4 text-white">
-                <p className="text-sm font-800 opacity-80">B</p>
-                <p className="brand text-xl">{room.card.optionB}</p>
-              </div>
-            </div>
-          ) : null}
+
           <p className="mt-6 paper-panel p-4 text-center font-800 text-[var(--ink-soft)]">
             Anotá tu respuesta en papel. El host lleva los puntos.
           </p>
@@ -331,45 +320,6 @@ function JugarInner() {
             <p className="mt-6 paper-panel p-4 text-center font-800 text-[var(--leaf-deep)]">
               Respuesta enviada. Esperá la revelación…
             </p>
-          ) : room.card.type === "estoOAquello" ? (
-            <div className="mt-6 grid gap-3">
-              <button
-                type="button"
-                className={`option-btn bg-[var(--leaf)] text-white ${
-                  pendingAnswer === "A"
-                    ? "is-selected is-pending"
-                    : pendingAnswer && pendingAnswer !== "A"
-                      ? "is-dimmed"
-                      : ""
-                }`}
-                disabled={busy || !canStillSubmit || pendingAnswer !== null}
-                onClick={() => {
-                  setPendingAnswer("A");
-                  void sendAnswer("A");
-                }}
-              >
-                <span className="block text-sm opacity-80">A</span>
-                {room.card.optionA}
-              </button>
-              <button
-                type="button"
-                className={`option-btn bg-[var(--orange)] text-white ${
-                  pendingAnswer === "B"
-                    ? "is-selected is-pending"
-                    : pendingAnswer && pendingAnswer !== "B"
-                      ? "is-dimmed"
-                      : ""
-                }`}
-                disabled={busy || !canStillSubmit || pendingAnswer !== null}
-                onClick={() => {
-                  setPendingAnswer("B");
-                  void sendAnswer("B");
-                }}
-              >
-                <span className="block text-sm opacity-80">B</span>
-                {room.card.optionB}
-              </button>
-            </div>
           ) : (
             <form
               className="mt-6 space-y-3"
@@ -385,7 +335,7 @@ function JugarInner() {
                 maxLength={80}
                 placeholder="Tu respuesta…"
                 autoComplete="off"
-                disabled={busy || !canStillSubmit}
+                disabled={busy || !canStillSubmit || pendingAnswer !== null}
               />
               <button
                 type="submit"
