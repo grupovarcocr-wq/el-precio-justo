@@ -4,7 +4,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CountdownRing, OPTION_STYLES, useCountdown } from "@/lib/Countdown";
-import { formatColones, TIMER_CHOICES } from "@/lib/productos";
+import {
+  DEFAULT_PRODUCT_COUNT,
+  formatColones,
+  PRODUCT_COUNT_CHOICES,
+  TIMER_CHOICES,
+} from "@/lib/productos";
 import { ROOM_GONE, useRoom } from "@/lib/useRoom";
 import type { PlayMode, RoomView } from "@/lib/game";
 
@@ -19,6 +24,7 @@ function HostInner() {
   const [origin, setOrigin] = useState("");
   const [timerSeconds, setTimerSeconds] = useState(20);
   const [playMode, setPlayMode] = useState<PlayMode>("digital");
+  const [productCount, setProductCount] = useState(DEFAULT_PRODUCT_COUNT);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -39,7 +45,7 @@ function HostInner() {
         const res = await fetch("/api/rooms", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ timerSeconds }),
+          body: JSON.stringify({ timerSeconds, productCount }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Error");
@@ -71,6 +77,10 @@ function HostInner() {
   useEffect(() => {
     if (room?.playMode) setPlayMode(room.playMode);
   }, [room?.playMode]);
+
+  useEffect(() => {
+    if (room?.selectedProductCount) setProductCount(room.selectedProductCount);
+  }, [room?.selectedProductCount]);
 
   const remainingMs = useCountdown(room?.roundEndsAt, room?.serverNow);
 
@@ -174,15 +184,22 @@ function HostInner() {
             joinUrl={joinUrl}
             timerSeconds={timerSeconds}
             playMode={playMode}
+            productCount={productCount}
             onTimerChange={(s) => {
               setTimerSeconds(s);
-              void act("config", { timerSeconds: s, playMode });
+              void act("config", { timerSeconds: s, playMode, productCount });
             }}
             onPlayModeChange={(mode) => {
               setPlayMode(mode);
-              void act("config", { timerSeconds, playMode: mode });
+              void act("config", { timerSeconds, playMode: mode, productCount });
             }}
-            onStart={() => void act("start", { timerSeconds, playMode })}
+            onProductCountChange={(n) => {
+              setProductCount(n);
+              void act("config", { timerSeconds, playMode, productCount: n });
+            }}
+            onStart={() =>
+              void act("start", { timerSeconds, playMode, productCount })
+            }
             busy={busy}
           />
         ) : null}
@@ -226,8 +243,10 @@ function LobbyTV({
   joinUrl,
   timerSeconds,
   playMode,
+  productCount,
   onTimerChange,
   onPlayModeChange,
+  onProductCountChange,
   onStart,
   busy,
 }: {
@@ -235,8 +254,10 @@ function LobbyTV({
   joinUrl: string;
   timerSeconds: number;
   playMode: PlayMode;
+  productCount: number;
   onTimerChange: (s: number) => void;
   onPlayModeChange: (mode: PlayMode) => void;
+  onProductCountChange: (n: number) => void;
   onStart: () => void;
   busy: boolean;
 }) {
@@ -336,6 +357,27 @@ function LobbyTV({
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className="text-sm font-800 uppercase tracking-wide text-white/75">
+              Productos a adivinar
+            </span>
+            {PRODUCT_COUNT_CHOICES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`rounded-full px-3 py-1.5 text-sm font-900 ${
+                  productCount === n
+                    ? "bg-[var(--sun)] text-[var(--navy)]"
+                    : "bg-white/20 text-white"
+                }`}
+                onClick={() => onProductCountChange(n)}
+                disabled={busy}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-sm font-800 uppercase tracking-wide text-white/75">
               Tiempo por ronda
             </span>

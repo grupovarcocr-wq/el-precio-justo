@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "./db";
 import {
+  clampProductCount,
   DEFAULT_TIMER_SECONDS,
   generatePriceOptions,
   getProductoById,
@@ -79,6 +80,8 @@ export type RoomRow = {
   round_ends_at: string | Date | null;
   options: number[];
   play_mode: PlayMode;
+  /** Host-selected deck size (15/20/25/30), clamped to catalog. */
+  product_count: number;
 };
 
 export type GuessResult = {
@@ -97,7 +100,10 @@ export type RoomView = {
   phase: Phase;
   playMode: PlayMode;
   productIndex: number;
+  /** Rounds shown in UI (main deck size; tiebreaker uses full order length). */
   productCount: number;
+  /** Host-selected deck size (15/20/25/30), clamped to catalog. */
+  selectedProductCount: number;
   /** True when the current round is the reserved sudden-death product. */
   isTiebreaker: boolean;
   product: PublicProducto | null;
@@ -236,10 +242,12 @@ export function currentProduct(room: RoomRow) {
 export async function createRoom(opts: {
   timerSeconds?: number;
   playMode?: PlayMode | string;
+  productCount?: number;
 } = {}): Promise<{ code: string; hostToken: string }> {
   const timerSeconds = clampTimer(opts.timerSeconds);
   const playMode = clampPlayMode(opts.playMode);
-  const order = shuffleProductIds();
+  const productCount = clampProductCount(opts.productCount);
+  const order = shuffleProductIds(productCount);
 
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = makeCode();
@@ -247,9 +255,9 @@ export async function createRoom(opts: {
     try {
       await sql(
         `insert into rooms
-          (code, host_token, phase, product_index, product_order, timer_seconds, options, play_mode)
-         values ($1, $2, 'lobby', 0, $3, $4, '{}', $5)`,
-        [code, hostToken, order, timerSeconds, playMode],
+          (code, host_token, phase, product_index, product_order, timer_seconds, options, play_mode, product_count)
+         values ($1, $2, 'lobby', 0, $3, $4, '{}', $5, $6)`,
+        [code, hostToken, order, timerSeconds, playMode, productCount],
       );
       return { code, hostToken };
     } catch {
@@ -266,7 +274,8 @@ export async function getRoom(code: string): Promise<RoomRow | null> {
             coalesce(timer_seconds, ${DEFAULT_TIMER_SECONDS}) as timer_seconds,
             round_started_at, round_ends_at,
             coalesce(options, '{}') as options,
-            coalesce(play_mode, 'digital') as play_mode
+            coalesce(play_mode, 'digital') as play_mode,
+            coalesce(product_count, 20) as product_count
      from rooms where code = $1`,
     [code.toUpperCase()],
   );
@@ -278,6 +287,7 @@ export async function getRoom(code: string): Promise<RoomRow | null> {
     options: asIntArray(row.options),
     timer_seconds: Number(row.timer_seconds) || DEFAULT_TIMER_SECONDS,
     play_mode: clampPlayMode(row.play_mode),
+    product_count: clampProductCount(Number(row.product_count)),
   };
 }
 
@@ -514,7 +524,11 @@ export async function hostAction(
   code: string,
   hostToken: string,
   action: HostAction,
-  opts: { timerSeconds?: number; playMode?: PlayMode | string } = {},
+  opts: {
+    timerSeconds?: number;
+    playMode?: PlayMode | string;
+    productCount?: number;
+  } = {},
 ): Promise<RoomRow | null> {
   let room = await getRoom(code);
   if (!room) throw new Error("Sala no encontrada");
@@ -532,9 +546,22 @@ export async function hostAction(
           : room.timer_seconds;
       const playMode =
         opts.playMode != null ? clampPlayMode(opts.playMode) : room.play_mode;
+      const productCount =
+        opts.productCount != null
+          ? clampProductCount(opts.productCount)
+          : room.product_count;
+      const orderChanged = productCount !== room.product_count;
+      const order = orderChanged
+        ? shuffleProductIds(productCount)
+        : productOrderFor(room);
       await sql(
-        "update rooms set timer_seconds = $2, play_mode = $3 where code = $1",
-        [room.code, timerSeconds, playMode],
+        `update rooms set
+           timer_seconds = $2,
+           play_mode = $3,
+           product_count = $4,
+           product_order = $5
+         where code = $1`,
+        [room.code, timerSeconds, playMode, productCount, order],
       );
       break;
     }
@@ -551,11 +578,35 @@ export async function hostAction(
       if (opts.playMode != null) {
         const playMode = clampPlayMode(opts.playMode);
         room = { ...room, play_mode: playMode };
-        await sql("update rooms set play_mode = $2 where code = $1", [
-          room.code,
-          playMode,
-        ]);
       }
+      if (opts.productCount != null) {
+        room = {
+          ...room,
+          product_count: clampProductCount(opts.productCount),
+        };
+      }
+      // Ensure deck matches selected count (and reshuffle if length drifted).
+      const desired = clampProductCount(room.product_count);
+      let order = productOrderFor(room);
+      if (order.length !== desired) {
+        order = shuffleProductIds(desired);
+      }
+      room = { ...room, product_count: desired, product_order: order };
+      await sql(
+        `update rooms set
+           play_mode = $2,
+           timer_seconds = $3,
+           product_count = $4,
+           product_order = $5
+         where code = $1`,
+        [
+          room.code,
+          room.play_mode,
+          room.timer_seconds,
+          desired,
+          order,
+        ],
+      );
       // Digital mode needs at least one phone player; paper does not.
       if (!isPaper(room)) {
         const players = await listPlayers(room.code);
@@ -597,7 +648,8 @@ export async function hostAction(
       break;
     }
     case "restart": {
-      const order = shuffleProductIds();
+      const productCount = clampProductCount(room.product_count);
+      const order = shuffleProductIds(productCount);
       await sql("delete from guesses where room_code = $1", [room.code]);
       await sql("update players set score = 0 where room_code = $1", [
         room.code,
@@ -607,11 +659,12 @@ export async function hostAction(
            phase = 'lobby',
            product_index = 0,
            product_order = $2,
+           product_count = $3,
            options = '{}',
            round_started_at = null,
            round_ends_at = null
          where code = $1`,
-        [room.code, order],
+        [room.code, order, productCount],
       );
       break;
     }
@@ -706,6 +759,7 @@ export async function buildRoomView(
     playMode: room.play_mode,
     productIndex: room.product_index,
     productCount,
+    selectedProductCount: clampProductCount(room.product_count),
     isTiebreaker: tiebreaker,
     product: product
       ? toPublicProducto(product, revealed && room.phase === "revealed")
