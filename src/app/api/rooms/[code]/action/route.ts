@@ -25,6 +25,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       action?: string;
       timerSeconds?: number;
       playMode?: "digital" | "papel";
+      productCount?: number;
     };
     if (!body.hostToken || !body.action || !ACTIONS.has(body.action as HostAction)) {
       return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const updated = await hostAction(code, body.hostToken, body.action as HostAction, {
       timerSeconds: body.timerSeconds,
       playMode: body.playMode,
+      productCount: body.productCount,
     });
     if (!updated || body.action === "cancel") {
       return NextResponse.json({ cancelled: true });

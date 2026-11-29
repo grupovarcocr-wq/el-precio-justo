@@ -175,7 +175,24 @@ export function generatePriceOptions(realPrice: number): number[] {
   return list;
 }
 
-export function shuffleProductIds(): number[] {
+/** How many products the host can put in a game (clamped to catalog size). */
+export const PRODUCT_COUNT_CHOICES = [15, 20, 25, 30] as const;
+export const DEFAULT_PRODUCT_COUNT = 20;
+
+export function clampProductCount(count: number | undefined): number {
+  const catalogSize = PRODUCTOS.length;
+  const fallback = Math.min(DEFAULT_PRODUCT_COUNT, catalogSize);
+  if (
+    typeof count === "number" &&
+    (PRODUCT_COUNT_CHOICES as readonly number[]).includes(count)
+  ) {
+    return Math.min(count, catalogSize);
+  }
+  return fallback;
+}
+
+/** Shuffle the catalog and take up to `count` ids (clamped). */
+export function shuffleProductIds(count?: number): number[] {
   const ids = PRODUCTOS.map((p) => p.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -183,7 +200,8 @@ export function shuffleProductIds(): number[] {
     ids[i] = ids[j]!;
     ids[j] = tmp;
   }
-  return ids;
+  const n = clampProductCount(count ?? DEFAULT_PRODUCT_COUNT);
+  return ids.slice(0, n);
 }
 
 /** Kahoot-style: full points at t=0, half at the deadline; wrong = 0. */
