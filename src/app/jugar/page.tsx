@@ -275,22 +275,24 @@ function JugarInner() {
   if (room.playMode === "papel") {
     return (
       <main className="tv-shell mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10">
-        <img
-          src="/branding/leon-bebe.png"
-          alt=""
-          className="mb-3 w-24 self-center"
-          aria-hidden
-        />
-        <p className="chip w-fit">Modo papel</p>
-        <h1 className="brand mt-3 text-4xl text-[var(--navy)]">
-          El Precio Justo
-        </h1>
-        <p className="mt-3 text-lg font-700 leading-relaxed text-[var(--ink-soft)]">
-          Esta sala se juega con papel. No hace falta el celular: escribí el
-          precio en tu hoja y mirá la TV para el producto, el tiempo y la
-          revelación.
-        </p>
-        <p className="mt-6 font-800 text-[var(--navy)]">Sala {room.code}</p>
+        <section className="phase-pane">
+          <img
+            src="/branding/leon-bebe.png"
+            alt=""
+            className="mb-3 w-24 self-center"
+            aria-hidden
+          />
+          <p className="chip w-fit">Modo papel</p>
+          <h1 className="brand mt-3 text-4xl text-[var(--navy)]">
+            El Precio Justo
+          </h1>
+          <p className="mt-3 text-lg font-700 leading-relaxed text-[var(--ink-soft)]">
+            Esta sala se juega con papel. No hace falta el celular: escribí el
+            precio en tu hoja y mirá la TV para el producto, el tiempo y la
+            revelación.
+          </p>
+          <p className="mt-6 font-800 text-[var(--navy)]">Sala {room.code}</p>
+        </section>
       </main>
     );
   }
@@ -312,7 +314,7 @@ function JugarInner() {
       </header>
 
       {room.phase === "lobby" ? (
-        <section className="mt-10 text-center">
+        <section className="phase-pane mt-10 text-center">
           <img
             src="/branding/leon-bebe.png"
             alt=""
@@ -327,8 +329,12 @@ function JugarInner() {
             más puntos.
           </p>
           <ul className="mt-6 space-y-2 text-left">
-            {room.players.map((p) => (
-              <li key={p.id} className="paper-panel px-4 py-2 font-800">
+            {room.players.map((p, i) => (
+              <li
+                key={p.id}
+                className="slide-up paper-panel px-4 py-2 font-800"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
                 {p.name}
                 {p.id === playerId ? " (vos)" : ""}
               </li>
@@ -338,7 +344,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "guessing" && room.product ? (
-        <section className="mt-5">
+        <section className="phase-pane mt-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="font-800 text-[var(--ink-soft)]">
               {room.isTiebreaker
@@ -428,7 +434,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "revealed" && room.product ? (
-        <section className="mt-6">
+        <section className="phase-pane mt-6">
           <div className="flex max-h-72 items-center justify-center overflow-hidden rounded-[1.6rem] bg-[var(--mist)] shadow-[var(--shadow)]">
             <img
               src={`/productos/${room.product.imagenPrecio ?? room.product.imagenProducto}`}
@@ -466,12 +472,13 @@ function JugarInner() {
               : "Sin aciertos"}
           </h2>
           <ol className="mt-4 space-y-2">
-            {(room.results ?? []).map((r) => (
+            {(room.results ?? []).map((r, i) => (
               <li
                 key={r.playerId}
-                className={`flex justify-between rounded-xl px-3 py-2 font-800 ${
+                className={`slide-up flex justify-between rounded-xl px-3 py-2 font-800 ${
                   r.winner ? "bg-[var(--sun)]/70" : "bg-white/80"
                 }`}
+                style={{ animationDelay: `${i * 50}ms` }}
               >
                 <span>
                   {r.name}
@@ -489,7 +496,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "finished" ? (
-        <section className="mt-8">
+        <section className="phase-pane mt-8">
           <h2 className="brand text-4xl text-[var(--brown)]">Ranking final</h2>
           <ol className="mt-5 space-y-2">
             {[...room.players]
@@ -497,7 +504,8 @@ function JugarInner() {
               .map((p, i) => (
                 <li
                   key={p.id}
-                  className="paper-panel flex justify-between px-4 py-3 text-lg font-900"
+                  className="slide-up paper-panel flex justify-between px-4 py-3 text-lg font-900"
+                  style={{ animationDelay: `${i * 70}ms` }}
                 >
                   <span>
                     {i + 1}. {p.name}

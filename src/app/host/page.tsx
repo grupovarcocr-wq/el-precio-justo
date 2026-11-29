@@ -167,46 +167,54 @@ function HostInner() {
       </button>
 
       {room.phase === "lobby" ? (
-        <LobbyTV
-          room={room}
-          joinUrl={joinUrl}
-          timerSeconds={timerSeconds}
-          playMode={playMode}
-          onTimerChange={(s) => {
-            setTimerSeconds(s);
-            void act("config", { timerSeconds: s, playMode });
-          }}
-          onPlayModeChange={(mode) => {
-            setPlayMode(mode);
-            void act("config", { timerSeconds, playMode: mode });
-          }}
-          onStart={() => void act("start", { timerSeconds, playMode })}
-          busy={busy}
-        />
+        <div className="phase-pane">
+          <LobbyTV
+            room={room}
+            joinUrl={joinUrl}
+            timerSeconds={timerSeconds}
+            playMode={playMode}
+            onTimerChange={(s) => {
+              setTimerSeconds(s);
+              void act("config", { timerSeconds: s, playMode });
+            }}
+            onPlayModeChange={(mode) => {
+              setPlayMode(mode);
+              void act("config", { timerSeconds, playMode: mode });
+            }}
+            onStart={() => void act("start", { timerSeconds, playMode })}
+            busy={busy}
+          />
+        </div>
       ) : null}
 
       {room.phase === "guessing" ? (
-        <GuessingTV
-          room={room}
-          guessedCount={guessedCount}
-          remainingMs={remainingMs}
-          onReveal={() => void act("reveal")}
-          onSkip={() => void act("skip")}
-          busy={busy}
-        />
+        <div className="phase-pane">
+          <GuessingTV
+            room={room}
+            guessedCount={guessedCount}
+            remainingMs={remainingMs}
+            onReveal={() => void act("reveal")}
+            onSkip={() => void act("skip")}
+            busy={busy}
+          />
+        </div>
       ) : null}
 
       {room.phase === "revealed" ? (
-        <RevealTV
-          room={room}
-          onNext={() => void act("next")}
-          onFinish={() => void act("finish")}
-          busy={busy}
-        />
+        <div className="phase-pane">
+          <RevealTV
+            room={room}
+            onNext={() => void act("next")}
+            onFinish={() => void act("finish")}
+            busy={busy}
+          />
+        </div>
       ) : null}
 
       {room.phase === "finished" ? (
-        <FinishedTV room={room} onRestart={() => void act("restart")} busy={busy} />
+        <div className="phase-pane">
+          <FinishedTV room={room} onRestart={() => void act("restart")} busy={busy} />
+        </div>
       ) : null}
 
       {actionError ? (
@@ -356,7 +364,7 @@ function LobbyTV({
           <button
             type="button"
             id="host-start-round"
-            className="btn btn-sun mt-8 w-fit text-xl"
+            className="btn btn-sun btn-cta-host mt-8 w-fit text-xl"
             onClick={onStart}
             disabled={busy || !canStart}
           >
@@ -503,7 +511,7 @@ function GuessingTV({
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
-              className="btn btn-sun text-lg"
+              className="btn btn-sun btn-cta-host text-lg"
               onClick={onReveal}
               disabled={busy}
             >
@@ -598,7 +606,7 @@ function RevealTV({
             {isFinal ? (
               <button
                 type="button"
-                className="btn btn-coral text-lg"
+                className="btn btn-coral btn-cta-host text-lg"
                 onClick={onFinish}
                 disabled={busy}
               >
@@ -607,7 +615,7 @@ function RevealTV({
             ) : (
               <button
                 type="button"
-                className="btn btn-teal text-lg"
+                className="btn btn-teal btn-cta-host text-lg"
                 onClick={onNext}
                 disabled={busy}
               >
@@ -696,7 +704,7 @@ function RevealTV({
           {isFinal ? (
             <button
               type="button"
-              className="btn btn-coral text-lg"
+              className="btn btn-coral btn-cta-host text-lg"
               onClick={onFinish}
               disabled={busy}
             >
@@ -705,7 +713,7 @@ function RevealTV({
           ) : (
             <button
               type="button"
-              className="btn btn-teal text-lg"
+              className="btn btn-teal btn-cta-host text-lg"
               onClick={onNext}
               disabled={busy}
             >
@@ -777,7 +785,7 @@ function FinishedTV({
       )}
       <button
         type="button"
-        className="btn btn-sun mt-10 w-fit text-lg"
+        className="btn btn-sun btn-cta-host mt-10 w-fit text-lg"
         onClick={onRestart}
         disabled={busy}
       >
