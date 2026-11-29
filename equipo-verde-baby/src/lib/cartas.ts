@@ -3,14 +3,13 @@ import raw from "./cartas.json";
 export type CardType =
   | "completaLaFrase"
   | "loPrimeroQueViene"
-  | "estoOAquello";
+  | "dichosYMitos"
+  | "papasTiosYTias";
 
 export type Card = {
   id: string;
   type: CardType;
   prompt: string;
-  optionA?: string;
-  optionB?: string;
 };
 
 /** 0 = sin cronómetro (host cierra / avanza a mano). */
@@ -21,38 +20,47 @@ export const ANSWER_GRACE_MS = 2000;
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 12;
 export const ROUNDS = 15;
-export const CARDS_PER_TYPE = 5;
+
+/** Preferred per-category counts for a 15-round deck (~4+4+4+3). */
+export const DECK_QUOTAS: Record<CardType, number> = {
+  completaLaFrase: 4,
+  loPrimeroQueViene: 4,
+  dichosYMitos: 4,
+  papasTiosYTias: 3,
+};
+
+export const CARD_TYPES: CardType[] = [
+  "completaLaFrase",
+  "loPrimeroQueViene",
+  "dichosYMitos",
+  "papasTiosYTias",
+];
 
 const TYPE_LABELS: Record<CardType, string> = {
-  completaLaFrase: "Completa la frase",
-  loPrimeroQueViene: "Lo primero que viene a la mente",
-  estoOAquello: "Esto o Aquello",
+  completaLaFrase:
+    (raw.categoryLabels?.completaLaFrase as string | undefined) ??
+    "Completa la frase",
+  loPrimeroQueViene:
+    (raw.categoryLabels?.loPrimeroQueViene as string | undefined) ??
+    "Lo primero que viene a la mente",
+  dichosYMitos:
+    (raw.categoryLabels?.dichosYMitos as string | undefined) ??
+    "Dichos y mitos de abuelas y tías",
+  papasTiosYTias:
+    (raw.categoryLabels?.papasTiosYTias as string | undefined) ??
+    "Cosas de papás, tíos y tías con un varón",
 };
+
+type RawItem = { id: string; prompt: string };
 
 function catalog(): Card[] {
   const out: Card[] = [];
-  for (const item of raw.completaLaFrase) {
-    out.push({
-      id: item.id,
-      type: "completaLaFrase",
-      prompt: item.prompt,
-    });
-  }
-  for (const item of raw.loPrimeroQueViene) {
-    out.push({
-      id: item.id,
-      type: "loPrimeroQueViene",
-      prompt: item.prompt,
-    });
-  }
-  for (const item of raw.estoOAquello) {
-    out.push({
-      id: item.id,
-      type: "estoOAquello",
-      prompt: item.prompt,
-      optionA: item.optionA,
-      optionB: item.optionB,
-    });
+  for (const type of CARD_TYPES) {
+    const items = (raw as Record<string, unknown>)[type];
+    if (!Array.isArray(items)) continue;
+    for (const item of items as RawItem[]) {
+      out.push({ id: item.id, type, prompt: item.prompt });
+    }
   }
   return out;
 }
@@ -68,8 +76,9 @@ export function typeLabel(type: CardType): string {
   return TYPE_LABELS[type];
 }
 
-export function isChoiceCard(card: Card): boolean {
-  return card.type === "estoOAquello";
+/** No forced A/B choices in the current deck — all free text. */
+export function isChoiceCard(_card: Card): boolean {
+  return false;
 }
 
 /** Trim, lowercase, strip accents for free-text grouping. */
@@ -98,23 +107,52 @@ function pickN<T>(items: T[], n: number): T[] {
   return copy.slice(0, Math.min(n, copy.length));
 }
 
-/** 5 random cards per type → 15, then shuffle the deck. */
+/**
+ * Build a 15-card deck with balanced sampling across the 4 categories
+ * (default quotas 4+4+4+3, clamped to pool size; leftover slots filled
+ * from remaining cards by largest leftover pool).
+ */
 export function buildDeck(): string[] {
   const byType: Record<CardType, Card[]> = {
     completaLaFrase: [],
     loPrimeroQueViene: [],
-    estoOAquello: [],
+    dichosYMitos: [],
+    papasTiosYTias: [],
   };
   for (const card of ALL) {
     byType[card.type].push(card);
   }
-  const deck: Card[] = [
-    ...pickN(byType.completaLaFrase, CARDS_PER_TYPE),
-    ...pickN(byType.loPrimeroQueViene, CARDS_PER_TYPE),
-    ...pickN(byType.estoOAquello, CARDS_PER_TYPE),
-  ];
-  shuffleInPlace(deck);
-  return deck.map((c) => c.id);
+
+  const picked: Card[] = [];
+  const remaining: Record<CardType, Card[]> = {
+    completaLaFrase: [],
+    loPrimeroQueViene: [],
+    dichosYMitos: [],
+    papasTiosYTias: [],
+  };
+
+  for (const type of CARD_TYPES) {
+    const quota = Math.min(DECK_QUOTAS[type], byType[type].length);
+    const chosen = pickN(byType[type], quota);
+    picked.push(...chosen);
+    const chosenIds = new Set(chosen.map((c) => c.id));
+    remaining[type] = byType[type].filter((c) => !chosenIds.has(c.id));
+  }
+
+  while (picked.length < ROUNDS) {
+    const candidates = CARD_TYPES.filter((t) => remaining[t].length > 0).sort(
+      (a, b) => remaining[b].length - remaining[a].length,
+    );
+    if (candidates.length === 0) break;
+    const type = candidates[0]!;
+    const next = pickN(remaining[type], 1)[0];
+    if (!next) break;
+    picked.push(next);
+    remaining[type] = remaining[type].filter((c) => c.id !== next.id);
+  }
+
+  shuffleInPlace(picked);
+  return picked.slice(0, ROUNDS).map((c) => c.id);
 }
 
 export type PublicCard = {
@@ -122,8 +160,6 @@ export type PublicCard = {
   type: CardType;
   typeLabel: string;
   prompt: string;
-  optionA?: string;
-  optionB?: string;
 };
 
 export function toPublicCard(card: Card): PublicCard {
@@ -132,7 +168,5 @@ export function toPublicCard(card: Card): PublicCard {
     type: card.type,
     typeLabel: typeLabel(card.type),
     prompt: card.prompt,
-    optionA: card.optionA,
-    optionB: card.optionB,
   };
 }

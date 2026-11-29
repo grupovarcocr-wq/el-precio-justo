@@ -436,22 +436,9 @@ function AnsweringTV({
         <h2 className="brand mt-4 max-w-3xl text-[clamp(1.8rem,5vw,3.4rem)] text-[var(--ink)]">
           {card.prompt}
         </h2>
-        {card.type === "estoOAquello" ? (
-          <div className="mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl bg-[var(--leaf)] px-4 py-5 text-left text-white shadow">
-              <p className="text-sm font-800 opacity-80">A</p>
-              <p className="brand mt-1 text-2xl">{card.optionA}</p>
-            </div>
-            <div className="rounded-2xl bg-[var(--orange)] px-4 py-5 text-left text-white shadow">
-              <p className="text-sm font-800 opacity-80">B</p>
-              <p className="brand mt-1 text-2xl">{card.optionB}</p>
-            </div>
-          </div>
-        ) : (
-          <p className="mt-4 font-700 text-[var(--ink-soft)]">
-            Respuestas secretas en el celular
-          </p>
-        )}
+        <p className="mt-4 font-700 text-[var(--ink-soft)]">
+          Respuestas libres en el celular · tipicidad gana
+        </p>
         <p className="mt-8 brand text-4xl text-[var(--leaf-deep)]">
           {answeredCount}/{room.players.length}
         </p>
@@ -501,7 +488,6 @@ function ReviewTV({
   busy: boolean;
 }) {
   const buckets = room.buckets ?? [];
-  const isChoice = room.card?.type === "estoOAquello";
   return (
     <div className="phase-pane flex min-h-dvh flex-col px-5 py-6 sm:px-8">
       <header className="mb-4 shrink-0">
@@ -510,16 +496,10 @@ function ReviewTV({
           {buckets.length === 1 ? "opción" : "opciones"}
         </p>
         <h2 className="brand mt-1 text-3xl sm:text-4xl">{room.card?.prompt}</h2>
-        {!isChoice ? (
-          <p className="mt-2 font-700 text-[var(--ink-soft)]">
-            Tocá dos grupos para fusionar sinónimos, luego puntuá.
-            {mergeFrom ? " Elegí el grupo destino…" : ""}
-          </p>
-        ) : (
-          <p className="mt-2 font-700 text-[var(--ink-soft)]">
-            Contá votos A/B y puntuá la mayoría.
-          </p>
-        )}
+        <p className="mt-2 font-700 text-[var(--ink-soft)]">
+          Tocá dos grupos para fusionar sinónimos, luego puntuá.
+          {mergeFrom ? " Elegí el grupo destino…" : ""}
+        </p>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
@@ -530,8 +510,8 @@ function ReviewTV({
               bucket={b}
               winning={room.winningKeys?.includes(b.key) ?? false}
               selected={mergeFrom === b.key}
-              onClick={() => (!isChoice ? onBucketTap(b.key) : undefined)}
-              clickable={!isChoice}
+              onClick={() => onBucketTap(b.key)}
+              clickable
             />
           ))}
           {buckets.length === 0 ? (
@@ -605,18 +585,7 @@ function ShowingTV({
         <h2 className="brand mt-4 max-w-3xl text-[clamp(1.8rem,5vw,3.4rem)] text-[var(--ink)]">
           {card.prompt}
         </h2>
-        {card.type === "estoOAquello" ? (
-          <div className="mt-6 grid w-full max-w-2xl gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl bg-[var(--leaf)] px-4 py-5 text-left text-white shadow">
-              <p className="text-sm font-800 opacity-80">A</p>
-              <p className="brand mt-1 text-2xl">{card.optionA}</p>
-            </div>
-            <div className="rounded-2xl bg-[var(--orange)] px-4 py-5 text-left text-white shadow">
-              <p className="text-sm font-800 opacity-80">B</p>
-              <p className="brand mt-1 text-2xl">{card.optionB}</p>
-            </div>
-          </div>
-        ) : null}
+
         <p className="mt-8 max-w-lg font-700 text-[var(--ink-soft)]">
           Respondan en secreto en papel. El host anota la mayoría y los puntos a
           mano.
