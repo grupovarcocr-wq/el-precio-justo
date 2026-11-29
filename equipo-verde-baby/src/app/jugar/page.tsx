@@ -159,6 +159,7 @@ function JugarInner() {
       }
     }
     setMsg(lastError);
+    setPendingAnswer(null);
     setBusy(false);
   }
 
