@@ -82,6 +82,10 @@ input {
   grid-template-rows: auto 1fr auto;
 }
 
+.phase-pane {
+  animation: phaseIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .pulse-soft {
   animation: pulseSoft 2.4s ease-in-out infinite;
 }
@@ -136,6 +140,17 @@ input {
   }
 }
 
+@keyframes phaseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes glowGreen {
   from {
     filter: drop-shadow(0 0 0 rgba(47, 158, 92, 0.2));
@@ -166,6 +181,25 @@ input {
 
 .btn:active {
   transform: translateY(1px) scale(0.98);
+}
+
+.btn-cta-host {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-cta-host:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.02);
+    box-shadow: 0 14px 28px rgba(26, 58, 42, 0.28);
+  }
+}
+
+.btn-cta-host:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
 }
 
 .btn:disabled {
@@ -260,16 +294,111 @@ input {
   font-weight: 900;
   font-size: 1.15rem;
   cursor: pointer;
-  transition: transform 0.12s ease;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms ease,
+    box-shadow 140ms ease,
+    opacity 120ms ease;
   box-shadow: 0 10px 22px rgba(26, 58, 42, 0.18);
   text-align: left;
 }
 
 .option-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .option-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.option-btn.is-selected {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.01);
+  box-shadow:
+    0 0 0 3px rgba(47, 158, 92, 0.35),
+    0 10px 22px rgba(26, 58, 42, 0.18);
+}
+
+.option-btn.is-pending {
+  animation: option-pulse 1.2s ease-in-out infinite;
+}
+
+.option-btn.is-pending::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 10%,
+    rgba(255, 255, 255, 0.22) 35%,
+    transparent 60%
+  );
+  transform: translateX(-120%);
+  animation: option-shimmer 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.option-btn.is-dimmed {
+  opacity: 0.4;
+}
+
+@keyframes option-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.06);
+  }
+}
+
+@keyframes option-shimmer {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+.countdown-urgent {
+  animation: countdownBreathe 1.6s ease-in-out infinite;
+}
+
+@keyframes countdownBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: saturate(1);
+  }
+  50% {
+    transform: scale(1.02);
+    filter: saturate(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .phase-pane,
+  .slide-up,
+  .pop-in,
+  .pulse-soft,
+  .team-glow-green,
+  .team-glow-orange,
+  .countdown-urgent,
+  .option-btn.is-pending {
+    animation: none !important;
+  }
+
+  .option-btn.is-pending::after {
+    display: none;
+  }
 }

@@ -32,6 +32,7 @@ function JugarInner() {
   const [msg, setMsg] = useState<string | null>(null);
   const [textAnswer, setTextAnswer] = useState("");
   const [sentForCard, setSentForCard] = useState<string | null>(null);
+  const [pendingAnswer, setPendingAnswer] = useState<string | null>(null);
 
   useEffect(() => {
     if (!code) return;
@@ -76,6 +77,10 @@ function JugarInner() {
   }, [room, playerId]);
 
   const myAnswered = Boolean(me?.hasAnswered) || sentForCard === room?.card?.id;
+
+  useEffect(() => {
+    setPendingAnswer(null);
+  }, [room?.phase, room?.card?.id]);
 
   useEffect(() => {
     if (room?.phase === "answering" && room.card) {
@@ -254,7 +259,7 @@ function JugarInner() {
       </header>
 
       {room.phase === "lobby" ? (
-        <section className="mt-8 paper-panel p-5 text-center">
+        <section key="lobby" className="phase-pane mt-8 paper-panel p-5 text-center">
           <p className="brand text-3xl">En el lobby</p>
           <p className="mt-2 font-700 text-[var(--ink-soft)]">
             {room.playMode === "paper"
@@ -272,7 +277,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "showing" && room.card ? (
-        <section className="mt-6">
+        <section key="showing" className="phase-pane mt-6">
           <p className="chip w-fit">Modo papel</p>
           <p className="mt-2 text-sm font-800 uppercase text-[var(--ink-soft)]">
             Ronda {room.cardIndex + 1}/{room.cardCount} · {room.card.typeLabel}
@@ -299,7 +304,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "answering" && room.card ? (
-        <section className="mt-6">
+        <section key="answering" className="phase-pane mt-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-800 uppercase text-[var(--ink-soft)]">
@@ -329,18 +334,36 @@ function JugarInner() {
             <div className="mt-6 grid gap-3">
               <button
                 type="button"
-                className="option-btn bg-[var(--leaf)] text-white"
-                disabled={busy || !canStillSubmit}
-                onClick={() => void sendAnswer("A")}
+                className={`option-btn bg-[var(--leaf)] text-white ${
+                  pendingAnswer === "A"
+                    ? "is-selected is-pending"
+                    : pendingAnswer && pendingAnswer !== "A"
+                      ? "is-dimmed"
+                      : ""
+                }`}
+                disabled={busy || !canStillSubmit || pendingAnswer !== null}
+                onClick={() => {
+                  setPendingAnswer("A");
+                  void sendAnswer("A");
+                }}
               >
                 <span className="block text-sm opacity-80">A</span>
                 {room.card.optionA}
               </button>
               <button
                 type="button"
-                className="option-btn bg-[var(--orange)] text-white"
-                disabled={busy || !canStillSubmit}
-                onClick={() => void sendAnswer("B")}
+                className={`option-btn bg-[var(--orange)] text-white ${
+                  pendingAnswer === "B"
+                    ? "is-selected is-pending"
+                    : pendingAnswer && pendingAnswer !== "B"
+                      ? "is-dimmed"
+                      : ""
+                }`}
+                disabled={busy || !canStillSubmit || pendingAnswer !== null}
+                onClick={() => {
+                  setPendingAnswer("B");
+                  void sendAnswer("B");
+                }}
               >
                 <span className="block text-sm opacity-80">B</span>
                 {room.card.optionB}
@@ -366,9 +389,15 @@ function JugarInner() {
               <button
                 type="submit"
                 className="btn btn-green w-full text-lg"
-                disabled={busy || !canStillSubmit || !textAnswer.trim()}
+                disabled={
+                  busy ||
+                  !canStillSubmit ||
+                  !textAnswer.trim() ||
+                  pendingAnswer !== null
+                }
+                onClick={() => setPendingAnswer("__text__")}
               >
-                Enviar
+                {pendingAnswer === "__text__" ? "Enviando…" : "Enviar"}
               </button>
             </form>
           )}
@@ -381,7 +410,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "reviewing" ? (
-        <section className="mt-8 paper-panel p-5 text-center">
+        <section key="reviewing" className="phase-pane mt-8 paper-panel p-5 text-center">
           <p className="brand text-3xl">El host revisa…</p>
           <p className="mt-2 font-700 text-[var(--ink-soft)]">
             Agrupando respuestas parecidas antes de puntuar.
@@ -390,7 +419,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "revealed" ? (
-        <section className="mt-6 space-y-4">
+        <section key="revealed" className="phase-pane mt-6 space-y-4">
           {myResult ? (
             <div
               className={`paper-panel p-5 text-center ${
@@ -440,7 +469,7 @@ function JugarInner() {
       ) : null}
 
       {room.phase === "finished" ? (
-        <section className="mt-8 text-center">
+        <section key="finished" className="phase-pane mt-8 text-center">
           <img
             src="/branding/leon-bebe.png"
             alt=""

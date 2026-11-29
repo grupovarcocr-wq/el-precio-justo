@@ -81,7 +81,7 @@ export function CountdownRing({
 
   return (
     <div
-      className={`relative grid place-items-center ${urgent ? "pulse-soft" : ""}`}
+      className={`relative grid place-items-center ${urgent ? "countdown-urgent" : ""}`}
       style={{ width: dim, height: dim }}
       aria-live="polite"
       aria-label={`${seconds} segundos`}

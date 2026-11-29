@@ -158,7 +158,7 @@ function HostInner() {
   return (
     <main className="tv-shell">
       {room.phase === "lobby" ? (
-        <LobbyTV
+        <LobbyTV key={room.phase}
           room={room}
           joinUrl={joinUrl}
           timerSeconds={timerSeconds}
@@ -177,7 +177,7 @@ function HostInner() {
       ) : null}
 
       {room.phase === "answering" ? (
-        <AnsweringTV
+        <AnsweringTV key={room.phase}
           room={room}
           answeredCount={answeredCount}
           remainingMs={remainingMs}
@@ -188,7 +188,7 @@ function HostInner() {
       ) : null}
 
       {room.phase === "showing" ? (
-        <ShowingTV
+        <ShowingTV key={room.phase}
           room={room}
           remainingMs={remainingMs}
           onNext={() => void act("next")}
@@ -198,7 +198,7 @@ function HostInner() {
       ) : null}
 
       {room.phase === "reviewing" ? (
-        <ReviewTV
+        <ReviewTV key={room.phase}
           room={room}
           mergeFrom={mergeFrom}
           onBucketTap={onBucketTap}
@@ -209,7 +209,7 @@ function HostInner() {
       ) : null}
 
       {room.phase === "revealed" ? (
-        <RevealTV
+        <RevealTV key={room.phase}
           room={room}
           onNext={() => void act("next")}
           onFinish={() => void act("finish")}
@@ -218,7 +218,7 @@ function HostInner() {
       ) : null}
 
       {room.phase === "finished" ? (
-        <FinishedTV
+        <FinishedTV key={room.phase}
           room={room}
           onRestart={() => void act("restart")}
           busy={busy}
@@ -264,7 +264,7 @@ function LobbyTV({
   const canStart =
     playMode === "paper" || room.players.length >= room.minPlayers;
   return (
-    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[1.1fr_0.9fr]">
+    <div className="phase-pane grid min-h-dvh grid-cols-1 lg:grid-cols-[1.1fr_0.9fr]">
       <section className="relative min-h-[46vh] overflow-hidden lg:min-h-dvh">
         <div
           className="absolute inset-0 bg-cover bg-[center_30%] opacity-45"
@@ -386,7 +386,7 @@ function LobbyTV({
 
         <button
           type="button"
-          className="btn btn-orange text-xl"
+          className="btn btn-cta-host btn-orange text-xl"
           disabled={busy || !canStart}
           onClick={onStart}
         >
@@ -416,7 +416,7 @@ function AnsweringTV({
 }) {
   const card = room.card!;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="phase-pane flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-4 bg-[var(--ink)] px-5 py-4 text-white sm:px-8">
         <div>
           <p className="text-sm font-800 uppercase tracking-wide text-white/70">
@@ -503,7 +503,7 @@ function ReviewTV({
   const buckets = room.buckets ?? [];
   const isChoice = room.card?.type === "estoOAquello";
   return (
-    <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-8">
+    <div className="phase-pane flex min-h-dvh flex-col px-5 py-6 sm:px-8">
       <header className="mb-4 shrink-0">
         <p className="text-sm font-800 uppercase tracking-wide text-[var(--ink-soft)]">
           Ronda {room.cardIndex + 1} · Revisar respuestas · {buckets.length}{" "}
@@ -543,7 +543,7 @@ function ReviewTV({
       <footer className="mt-4 flex shrink-0 flex-wrap justify-center gap-3 border-t border-[var(--ink)]/10 pt-4">
         <button
           type="button"
-          className="btn btn-orange text-lg"
+          className="btn btn-cta-host btn-orange text-lg"
           disabled={busy}
           onClick={onScore}
         >
@@ -579,7 +579,7 @@ function ShowingTV({
   const last = room.cardIndex + 1 >= room.cardCount;
   const hasTimer = Boolean(room.roundEndsAt) && room.timerSeconds > 0;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="phase-pane flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-4 bg-[var(--ink)] px-5 py-4 text-white sm:px-8">
         <div>
           <p className="text-sm font-800 uppercase tracking-wide text-white/70">
@@ -627,7 +627,7 @@ function ShowingTV({
         {last ? (
           <button
             type="button"
-            className="btn btn-orange text-lg"
+            className="btn btn-cta-host btn-orange text-lg"
             disabled={busy}
             onClick={onFinish}
           >
@@ -636,7 +636,7 @@ function ShowingTV({
         ) : (
           <button
             type="button"
-            className="btn btn-green text-lg"
+            className="btn btn-cta-host btn-green text-lg"
             disabled={busy}
             onClick={onNext}
           >
@@ -704,7 +704,7 @@ function RevealTV({
   const last = room.cardIndex + 1 >= room.cardCount;
   const ranked = [...room.players].sort((a, b) => b.score - a.score);
   return (
-    <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-8">
+    <div className="phase-pane flex min-h-dvh flex-col px-5 py-6 sm:px-8">
       <header className="mb-4 text-center">
         <p className="text-sm font-800 uppercase tracking-wide text-[var(--ink-soft)]">
           Resultado · ronda {room.cardIndex + 1}
@@ -763,7 +763,7 @@ function RevealTV({
         {last ? (
           <button
             type="button"
-            className="btn btn-orange text-lg"
+            className="btn btn-cta-host btn-orange text-lg"
             disabled={busy}
             onClick={onFinish}
           >
@@ -772,7 +772,7 @@ function RevealTV({
         ) : (
           <button
             type="button"
-            className="btn btn-green text-lg"
+            className="btn btn-cta-host btn-green text-lg"
             disabled={busy}
             onClick={onNext}
           >
@@ -797,7 +797,7 @@ function FinishedTV({
   const top = ranked[0];
   const paper = room.playMode === "paper";
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-5 py-10 text-center">
+    <div className="phase-pane flex min-h-dvh flex-col items-center justify-center px-5 py-10 text-center">
       <img
         src="/branding/leon-bebe.png"
         alt=""
@@ -834,7 +834,7 @@ function FinishedTV({
       </ol>
       <button
         type="button"
-        className="btn btn-green mt-8 text-lg"
+        className="btn btn-cta-host btn-green mt-8 text-lg"
         disabled={busy}
         onClick={onRestart}
       >
