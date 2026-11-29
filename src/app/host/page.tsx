@@ -154,6 +154,7 @@ function HostInner() {
   if (!room) return null;
 
   const guessedCount = room.players.filter((p) => p.hasGuessed).length;
+  const phaseKey = `${room.phase}:${room.product?.id ?? "none"}:${room.productIndex}`;
 
   return (
     <main className="tv-shell">
@@ -166,48 +167,50 @@ function HostInner() {
         Cancelar partida
       </button>
 
-      {room.phase === "lobby" ? (
-        <LobbyTV
-          room={room}
-          joinUrl={joinUrl}
-          timerSeconds={timerSeconds}
-          playMode={playMode}
-          onTimerChange={(s) => {
-            setTimerSeconds(s);
-            void act("config", { timerSeconds: s, playMode });
-          }}
-          onPlayModeChange={(mode) => {
-            setPlayMode(mode);
-            void act("config", { timerSeconds, playMode: mode });
-          }}
-          onStart={() => void act("start", { timerSeconds, playMode })}
-          busy={busy}
-        />
-      ) : null}
+      <div key={phaseKey} className="phase-shell phase-card-enter">
+        {room.phase === "lobby" ? (
+          <LobbyTV
+            room={room}
+            joinUrl={joinUrl}
+            timerSeconds={timerSeconds}
+            playMode={playMode}
+            onTimerChange={(s) => {
+              setTimerSeconds(s);
+              void act("config", { timerSeconds: s, playMode });
+            }}
+            onPlayModeChange={(mode) => {
+              setPlayMode(mode);
+              void act("config", { timerSeconds, playMode: mode });
+            }}
+            onStart={() => void act("start", { timerSeconds, playMode })}
+            busy={busy}
+          />
+        ) : null}
 
-      {room.phase === "guessing" ? (
-        <GuessingTV
-          room={room}
-          guessedCount={guessedCount}
-          remainingMs={remainingMs}
-          onReveal={() => void act("reveal")}
-          onSkip={() => void act("skip")}
-          busy={busy}
-        />
-      ) : null}
+        {room.phase === "guessing" ? (
+          <GuessingTV
+            room={room}
+            guessedCount={guessedCount}
+            remainingMs={remainingMs}
+            onReveal={() => void act("reveal")}
+            onSkip={() => void act("skip")}
+            busy={busy}
+          />
+        ) : null}
 
-      {room.phase === "revealed" ? (
-        <RevealTV
-          room={room}
-          onNext={() => void act("next")}
-          onFinish={() => void act("finish")}
-          busy={busy}
-        />
-      ) : null}
+        {room.phase === "revealed" ? (
+          <RevealTV
+            room={room}
+            onNext={() => void act("next")}
+            onFinish={() => void act("finish")}
+            busy={busy}
+          />
+        ) : null}
 
-      {room.phase === "finished" ? (
-        <FinishedTV room={room} onRestart={() => void act("restart")} busy={busy} />
-      ) : null}
+        {room.phase === "finished" ? (
+          <FinishedTV room={room} onRestart={() => void act("restart")} busy={busy} />
+        ) : null}
+      </div>
 
       {actionError ? (
         <p className="fixed bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[var(--cream)] px-4 py-2 font-800 text-[var(--brown)] shadow">
@@ -431,9 +434,10 @@ function GuessingTV({
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--navy)]">
       <img
+        key={`product-image-${product.id}`}
         src={`/productos/${product.imagenProducto}`}
         alt=""
-        className="pointer-events-none absolute inset-0 m-auto max-h-[85dvh] max-w-[min(100%,56rem)] object-contain opacity-90"
+        className="product-hero-image pointer-events-none absolute inset-0 m-auto max-h-[85dvh] max-w-[min(100%,56rem)] object-contain opacity-90"
         aria-hidden
         onError={(e) => {
           (e.target as HTMLImageElement).style.display = "none";
@@ -469,7 +473,7 @@ function GuessingTV({
                 <p className="text-sm font-800 uppercase tracking-wide text-[var(--ink-soft)]">
                   Respuestas
                 </p>
-                <p className="brand text-3xl text-[var(--navy)]">
+                <p key={`guessed-${guessedCount}`} className="brand chip-bump text-3xl text-[var(--navy)]">
                   {guessedCount}/{room.players.length}
                 </p>
               </div>
@@ -478,7 +482,10 @@ function GuessingTV({
         </div>
 
         <div className="mt-auto max-w-4xl pb-4">
-          <h2 className="brand pop-in text-[clamp(2.2rem,6.5vw,5rem)] leading-[1.05] text-white drop-shadow">
+          <h2
+            key={`product-title-${product.id}`}
+            className="brand product-hero-title text-[clamp(2.2rem,6.5vw,5rem)] leading-[1.05] text-white drop-shadow"
+          >
             {product.nombre}
           </h2>
           <p className="mt-3 text-xl font-800 text-white/90">
@@ -523,9 +530,9 @@ function GuessingTV({
               {room.players.map((p) => (
                 <li
                   key={p.id}
-                  className={`rounded-full px-3 py-1.5 text-sm font-800 ${
+                  className={`response-chip rounded-full px-3 py-1.5 text-sm font-800 ${
                     p.hasGuessed
-                      ? "bg-[var(--sun)] text-[var(--navy)]"
+                      ? "is-guessed bg-[var(--sun)] text-[var(--navy)]"
                       : "bg-white/25 text-white"
                   }`}
                 >
@@ -585,7 +592,10 @@ function RevealTV({
           <p className="brand text-xl text-white/80 sm:text-2xl">
             El Precio Justo · Modo papel
           </p>
-          <p className="brand glow-sun mt-2 text-[clamp(3.2rem,9vw,6.5rem)] leading-none text-[var(--sun)]">
+          <p
+            key={`reveal-paper-${product.id}`}
+            className="brand reveal-price mt-2 text-[clamp(3.2rem,9vw,6.5rem)] leading-none text-[var(--sun)]"
+          >
             {formatColones(product.precio)}
           </p>
           <p className="mt-3 max-w-2xl text-lg font-700 text-white/90 sm:text-xl">
@@ -638,7 +648,10 @@ function RevealTV({
             El Precio Justo
             {room.isTiebreaker ? " · Desempate" : ""}
           </p>
-          <p className="brand glow-sun mt-2 text-[clamp(3.2rem,9vw,6.5rem)] leading-none text-[var(--sun)]">
+          <p
+            key={`reveal-digital-${product.id}`}
+            className="brand reveal-price mt-2 text-[clamp(3.2rem,9vw,6.5rem)] leading-none text-[var(--sun)]"
+          >
             {formatColones(product.precio)}
           </p>
           <p className="mt-3 max-w-xl text-base font-700 leading-snug text-white/90 sm:text-lg">
